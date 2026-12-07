@@ -24,6 +24,8 @@ let templateImages = [];
 let beforeQuitHandler = () => {};
 let mockIsTrayShowCurrentTask = false;
 let mockIsTrayShowCurrentCountdown = false;
+let mockIsHideTrayIcon = false;
+let trayDestroyCalls = 0;
 
 const resetModule = () => {
   delete require.cache[indicatorModulePath];
@@ -94,7 +96,9 @@ const installMocks = () => {
           traySetToolTipCalls.push(title);
         }
 
-        destroy() {}
+        destroy() {
+          trayDestroyCalls++;
+        }
       }
 
       return {
@@ -142,6 +146,7 @@ const installMocks = () => {
       return {
         getIsTrayShowCurrentTask: () => mockIsTrayShowCurrentTask,
         getIsTrayShowCurrentCountdown: () => mockIsTrayShowCurrentCountdown,
+        getIsHideTrayIcon: () => mockIsHideTrayIcon,
       };
     }
 
@@ -191,6 +196,8 @@ test.beforeEach(() => {
   beforeQuitHandler = () => {};
   mockIsTrayShowCurrentTask = false;
   mockIsTrayShowCurrentCountdown = false;
+  mockIsHideTrayIcon = false;
+  trayDestroyCalls = 0;
 
   Object.defineProperty(process, 'platform', {
     configurable: true,
@@ -534,4 +541,43 @@ test('tray icon follows SET_PROGRESS_BAR while the focus overlay is shown', () =
     traySetImageCalls.at(-1).iconPath,
     /\/icons\/indicator\/running-anim-l\/8\.png$/,
   );
+});
+
+test('macOS hides and restores the tray icon with the setting', () => {
+  Object.defineProperty(process, 'platform', { configurable: true, value: 'darwin' });
+  mockIsHideTrayIcon = true;
+  const { initIndicator, refreshIndicator, ensureIndicator } = loadIndicatorModule();
+
+  initIndicator({
+    showApp: () => {},
+    quitApp: () => {},
+    ICONS_FOLDER: '/icons/',
+    forceDarkTray: false,
+    app: { on: () => {} },
+  });
+  assert.equal(createdTrayArgs.length, 0);
+  assert.equal(ensureIndicator(), undefined);
+
+  mockIsHideTrayIcon = false;
+  refreshIndicator();
+  assert.equal(createdTrayArgs.length, 1);
+
+  mockIsHideTrayIcon = true;
+  refreshIndicator();
+  assert.equal(trayDestroyCalls, 1);
+  assert.equal(ensureIndicator(), undefined);
+});
+
+test('hide setting is ignored off macOS', () => {
+  mockIsHideTrayIcon = true;
+  const { initIndicator } = loadIndicatorModule();
+
+  initIndicator({
+    showApp: () => {},
+    quitApp: () => {},
+    ICONS_FOLDER: '/icons/',
+    forceDarkTray: false,
+    app: { on: () => {} },
+  });
+  assert.equal(createdTrayArgs.length, 1);
 });

@@ -30,7 +30,9 @@ import {
   initializeProtocolHandling,
   processPendingProtocolUrls,
 } from './protocol-handler';
-import { getIsQuiting } from './shared-state';
+import { getIsQuiting, setIsHideTrayIcon } from './shared-state';
+import { loadSimpleStoreAll } from './simple-store';
+import { SimpleStoreKey } from './shared-with-frontend/simple-store.const';
 import { initPowerMonitorHandlers } from './power-monitor-handlers';
 import { evaluateGpuStartupGuard } from './gpu-startup-guard';
 import { START_MINIMIZED_ARG } from './start-minimized';
@@ -478,7 +480,9 @@ export const startApp = (): void => {
   // HELPER FUNCTIONS
   // ----------------
   // eslint-disable-next-line prefer-arrow/prefer-arrow-functions
-  function createIndicator(): void {
+  async function createIndicator(): Promise<void> {
+    const simpleStore = await loadSimpleStoreAll();
+    setIsHideTrayIcon(simpleStore[SimpleStoreKey.IS_HIDE_TRAY_ICON] === true);
     initIndicator({
       app,
       showApp,

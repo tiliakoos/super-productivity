@@ -15,6 +15,7 @@ let refreshIndicatorCalls;
 let localRestApiConfig;
 let focusCalls;
 let badgeCounts;
+let simpleStoreSaves;
 
 const resetModule = () => {
   delete require.cache[appControlModulePath];
@@ -97,6 +98,10 @@ const installMocks = () => {
         setIsTrayShowCurrentCountdown: (value) => {
           sharedState.isTrayShowCurrentCountdown = value;
         },
+        getIsHideTrayIcon: () => !!sharedState.isHideTrayIcon,
+        setIsHideTrayIcon: (value) => {
+          sharedState.isHideTrayIcon = value;
+        },
       };
     }
 
@@ -126,7 +131,9 @@ const installMocks = () => {
 
     if (request === '../simple-store') {
       return {
-        saveSimpleStore: async () => {},
+        saveSimpleStore: async (key, value) => {
+          simpleStoreSaves.push([key, value]);
+        },
       };
     }
 
@@ -134,6 +141,7 @@ const installMocks = () => {
       return {
         SimpleStoreKey: {
           IS_USE_CUSTOM_WINDOW_TITLE_BAR: 'isUseCustomWindowTitleBar',
+          IS_HIDE_TRAY_ICON: 'isHideTrayIcon',
         },
       };
     }
@@ -167,6 +175,7 @@ test.beforeEach(() => {
   localRestApiConfig = undefined;
   focusCalls = [];
   badgeCounts = [];
+  simpleStoreSaves = [];
 
   installMocks();
 });
@@ -269,4 +278,20 @@ test('SHOW_OR_FOCUS routes reminder requests to the raise-only path (#10410)', (
   showOrFocusHandler({}, { isReminder: true });
 
   assert.deepEqual(focusCalls, ['showOrFocus', 'raiseForReminder']);
+});
+
+test('settings update persists the hide tray icon choice only when it changes', async () => {
+  const { initAppControlIpc } = loadAppControlModule();
+  initAppControlIpc();
+  const updateSettings = ipcHandlers.get('UPDATE_SETTINGS');
+
+  await updateSettings({}, { misc: { isHideTrayIcon: true } });
+  await updateSettings({}, { misc: { isHideTrayIcon: true } });
+  await updateSettings({}, { misc: {} });
+
+  assert.deepEqual(simpleStoreSaves, [
+    ['isHideTrayIcon', true],
+    ['isHideTrayIcon', false],
+  ]);
+  assert.equal(refreshIndicatorCalls, 3);
 });

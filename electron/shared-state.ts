@@ -8,6 +8,7 @@ let isLocked = false;
 let isMinimizeToTray = false;
 let isTrayShowCurrentTask = false;
 let isTrayShowCurrentCountdown = false;
+let isHideTrayIcon = false;
 
 export const getIsQuiting = (): boolean => isQuiting;
 
@@ -37,4 +38,10 @@ export const getIsTrayShowCurrentCountdown = (): boolean => isTrayShowCurrentCou
 
 export const setIsTrayShowCurrentCountdown = (value: boolean): void => {
   isTrayShowCurrentCountdown = value;
+};
+
+export const getIsHideTrayIcon = (): boolean => isHideTrayIcon;
+
+export const setIsHideTrayIcon = (value: boolean): void => {
+  isHideTrayIcon = value;
 };

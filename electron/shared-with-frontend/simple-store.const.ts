@@ -1,5 +1,7 @@
 export enum SimpleStoreKey {
   IS_USE_CUSTOM_WINDOW_TITLE_BAR = 'isUseCustomWindowTitleBar',
+  // Mirror of misc.isHideTrayIcon, read before the tray is created at launch.
+  IS_HIDE_TRAY_ICON = 'isHideTrayIcon',
   // Legacy: allow-list persisted by the old exec confirmation dialog. The exec IPC
   // was removed (GHSA-256q), so nothing reads or writes this anymore; kept only so
   // stores that still hold the key from older versions continue to load cleanly.

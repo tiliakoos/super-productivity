@@ -6,6 +6,7 @@ import {
 import { T } from '../../../t.const';
 import { IS_ELECTRON, IS_GNOME_WAYLAND } from '../../../app.constants';
 import { isValidSplitTime } from '../../../util/is-valid-split-time';
+import { IS_MAC } from '../../../util/is-mac';
 import { isUpdateCheckPossible } from '../../../core/update-check/is-update-check-possible.util';
 
 export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
@@ -139,6 +140,17 @@ export const MISC_SETTINGS_FORM_CFG: ConfigFormSection<MiscConfig> = {
         label: T.GCF.MISC.IS_TRAY_SHOW_CURRENT_COUNTDOWN,
       },
     },
+    ...((IS_ELECTRON && IS_MAC
+      ? [
+          {
+            key: 'isHideTrayIcon',
+            type: 'checkbox',
+            templateOptions: {
+              label: T.GCF.MISC.IS_HIDE_TRAY_ICON,
+            },
+          },
+        ]
+      : []) as LimitedFormlyFieldConfig<MiscConfig>[]),
     ...((IS_ELECTRON && !IS_GNOME_WAYLAND
       ? [
           {

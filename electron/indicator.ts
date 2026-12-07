@@ -12,7 +12,11 @@ import {
 } from 'electron';
 import { log } from 'electron-log/main';
 import { IPC } from './shared-with-frontend/ipc-events.const';
-import { getIsTrayShowCurrentTask, getIsTrayShowCurrentCountdown } from './shared-state';
+import {
+  getIsHideTrayIcon,
+  getIsTrayShowCurrentTask,
+  getIsTrayShowCurrentCountdown,
+} from './shared-state';
 import { TaskCopy } from '../src/app/features/tasks/task.model';
 import { join } from 'path';
 import { assertSecureWebPreferences } from './web-preferences-guard';
@@ -136,8 +140,12 @@ export const initIndicator = ({
   return ensureIndicator();
 };
 
+// Hiding is macOS-only: the Dock icon keeps the window reachable there, while on
+// Windows/Linux the tray can be the only way back to a hidden window.
+const isTrayHidden = (): boolean => IS_MAC && getIsHideTrayIcon();
+
 export const ensureIndicator = (): Tray | undefined => {
-  if (!indicatorConfig) {
+  if (!indicatorConfig || isTrayHidden()) {
     return undefined;
   }
 
@@ -152,8 +160,13 @@ export const ensureIndicator = (): Tray | undefined => {
 };
 
 export const refreshIndicator = (): void => {
-  if (tray) {
+  if (isTrayHidden()) {
+    destroyTrayPopover();
+    destroyTray();
+  } else if (tray) {
     syncTray(tray);
+  } else {
+    ensureIndicator();
   }
 };
 
@@ -190,6 +203,7 @@ const hideTrayPopover = (): void => {
 
 export const destroyTrayPopover = (): void => {
   if (trayPopover && !trayPopover.isDestroyed()) trayPopover.destroy();
+  trayPopover = null;
 };
 
 const positionTrayPopover = (tr: Tray): void => {

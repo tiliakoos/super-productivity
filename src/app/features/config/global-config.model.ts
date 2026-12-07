@@ -53,6 +53,8 @@ export type MiscConfig = Readonly<{
   isDisableCelebration?: boolean;
   isShowProductivityTipLonger?: boolean;
   isTrayShowCurrentCountdown?: boolean;
+  // macOS only; optional because it was added later
+  isHideTrayIcon?: boolean;
   isUseCustomWindowTitleBar?: boolean;
   customTheme?: string;
   // number: one of DefaultStartPage. string: project id.

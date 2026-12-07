@@ -5,7 +5,9 @@ import { IPC } from '../shared-with-frontend/ipc-events.const';
 import { getWin } from '../main-window';
 import { raiseForReminder, quitApp, showOrFocus } from '../various-shared';
 import {
+  getIsHideTrayIcon,
   getIsLocked,
+  setIsHideTrayIcon,
   setIsMinimizeToTray,
   setIsTrayShowCurrentTask,
   setIsTrayShowCurrentCountdown,
@@ -59,7 +61,15 @@ export const initAppControlIpc = (): void => {
       cfg.tasks?.isTrayShowCurrent ?? !!cfg.misc.isTrayShowCurrentTask,
     );
     setIsTrayShowCurrentCountdown(!!cfg.misc.isTrayShowCurrentCountdown);
+    const isHideTrayIcon = !!cfg.misc.isHideTrayIcon;
+    const isHideTrayIconChanged = isHideTrayIcon !== getIsHideTrayIcon();
+    setIsHideTrayIcon(isHideTrayIcon);
     refreshIndicator();
+
+    // Mirrored so the next launch knows before the renderer reports in.
+    if (isHideTrayIconChanged) {
+      await saveSimpleStore(SimpleStoreKey.IS_HIDE_TRAY_ICON, isHideTrayIcon);
+    }
 
     if (cfg.misc.isUseCustomWindowTitleBar !== undefined) {
       await saveSimpleStore(
